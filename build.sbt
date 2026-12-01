@@ -12,6 +12,7 @@ import scala.sys.process.*
 
 ThisBuild / organization := "gay.menkissing"
 ThisBuild / version := "0.1.0-SNAPSHOT"
+ThisBuild / versionScheme := Some("semver-spec")
 
 ThisBuild / scalaVersion := "3.7.3"
 
