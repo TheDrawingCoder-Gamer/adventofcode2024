@@ -42,6 +42,12 @@ final case class Grid[+A] private (values: Vector[Vector[A]])
 
   def getOrElse[AA >: A](p: Vec2[Int], orElse: => AA): AA =
     applyOrElse(p, _ => orElse)
+  
+  def getOrElse[AA >: A](x: Int, y: Int, orElse: => AA): AA =
+    if isDefinedAt(x, y) then
+      apply(x, y)
+    else
+      orElse
 
   def apply(x: Int, y: Int): A = values(y)(x)
 
