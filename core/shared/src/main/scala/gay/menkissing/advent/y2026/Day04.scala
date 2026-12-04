@@ -11,9 +11,6 @@ object Day04 extends Problem:
 
   def parse(str: String): List[String] = str.trim.linesIterator.toList
 
-  def count[A](ls: Seq[A]): Map[A, Int] =
-    ls.groupMapReduce(identity)(_ => 1)(_ + _)
-
   def combineEq(left: String, right: String): Option[String] =
     val r =
       left.zip(right).map:
