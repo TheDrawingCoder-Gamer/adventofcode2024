@@ -1,8 +1,6 @@
 package gay.menkissing.advent
 package y2026
 
-import gay.menkissing.common.rem
-
 object Day04 extends Problem:
   type Input = List[String]
   type Output = Int
