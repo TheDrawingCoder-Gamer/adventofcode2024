@@ -23,10 +23,8 @@ object Day03 extends Problem:
       grid.getOrElse(at + v, false) &&
         grid.getOrElse(at.x - v.y, at.y + v.x, false) &&
         grid.getOrElse(at.x - v.y + v.x, at.y + v.y + v.x, false)
-    val res =
-      if !grid(at) then 0
-      else validRotations.count(testRotation)
-    res
+    if !grid(at) then 0
+    else validRotations.count(testRotation)
 
   def testForSquares(grid: Grid[Boolean], at: Vec2[Int]): Int =
     if !grid(at) then 0
@@ -51,8 +49,8 @@ object Day03 extends Problem:
     // tupled, not parTupled!
     val validRotations =
       (
-        (0 until input.width).toList,
-        (1 until input.height).toList
+        (1 until input.width).toList,
+        (0 until input.height).toList
       ).mapN(Vec2.apply)
 
     ((0 until input.width).toList, (0 until input.height).toList)
