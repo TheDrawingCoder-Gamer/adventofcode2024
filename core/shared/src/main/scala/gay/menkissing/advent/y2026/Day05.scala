@@ -58,16 +58,13 @@ object Day05 extends Problem:
       .sum // toSet.sum on purpose!
 
   def part2(input: List[Command]): Int =
-    def bfsWokel(f: Int => Iterable[Int]): Int =
-      val result = mutable.Set(0)
-      result.sizeHint(9999)
-      val queue = mutable.Queue(0)
-      while queue.nonEmpty do
-        val r = f(queue.dequeue())
+    val result = mutable.Set(0)
+    result.sizeHint(9999)
+    val queue = mutable.Queue(0)
+    while queue.nonEmpty do
+      val cur = queue.dequeue()
+      val r = input.map(_.perform(cur)).filter(_ != cur)
 
-        queue.enqueueAll(r.filterNot(result.apply))
-        result.addAll(r)
-      result.sum
-    // im gonna try breadth first search?
-    bfsWokel: cur =>
-      input.map(_.perform(cur)).filter(_ != cur)
+      queue.enqueueAll(r.filterNot(result.apply))
+      result.addAll(r)
+    result.sum
