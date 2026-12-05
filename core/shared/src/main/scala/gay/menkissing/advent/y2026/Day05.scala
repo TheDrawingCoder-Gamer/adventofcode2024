@@ -1,10 +1,6 @@
 package gay.menkissing.advent
 package y2026
 
-import cats.syntax.all.*
-import cats.*
-import gay.menkissing.common.bfsFoldl
-import cats.data.Ior
 import scala.collection.mutable
 object Day05 extends Problem:
 
@@ -23,9 +19,7 @@ object Day05 extends Problem:
       val result =
         this match
           case Append(x) =>
-            // failsafe - can't append to a number with more than 4 digits
-            if on > 999 then on
-            else if on == 0 then x
+            if on == 0 then x
             else (on.toString + x.toString).toInt
           case Multiply(x)       => on * x
           case Divide(x)         => math.floorDiv(on, x)
@@ -52,18 +46,17 @@ object Day05 extends Problem:
     .toList
 
   def part1(input: List[Command]): Int =
-    (Set[Int](0) ++ input.map(_.perform(0)) ++ (input, input).tupled
-      .map((x, y) => y.perform(x.perform(0))) ++ (input, input, input).tupled
-      .map((x, y, z) => z.perform(y.perform(x.perform(0)))))
-      .sum // toSet.sum on purpose!
+    List.fill(3)(input).foldLeft(Set(0)): (s, ls) =>
+      s ++ s.flatMap(item => ls.map(_.perform(item)))
+    .sum
 
   def part2(input: List[Command]): Int =
     val result = mutable.Set(0)
-    result.sizeHint(9999)
+    // result.sizeHint(9999)
     val queue = mutable.Queue(0)
     while queue.nonEmpty do
       val cur = queue.dequeue()
-      val r = input.map(_.perform(cur)).filter(_ != cur)
+      val r = input.map(_.perform(cur))
 
       queue.enqueueAll(r.filterNot(result.apply))
       result.addAll(r)
