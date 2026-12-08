@@ -4,7 +4,6 @@ package y2026
 import gay.menkissing.common.Vec2
 import gay.menkissing.common.algebras.given
 import gay.menkissing.common.ThisShouldntHappenError
-import scala.collection.mutable
 
 object Day07 extends Problem:
   type Input = List[(String, EntryValue)]
@@ -91,57 +90,58 @@ object Day07 extends Problem:
     val tree = EntryExpr.build(map, "SHOVEL")
     tree.evaluate()
 
-  def part2(input: Input): Vec2[Int] =
-    // .................
-    // we need to be able to combine entry expressions up to 3 times, based on my input
-    // My observations of the input:
-    // Union of `between` where they share an between (thus making two equivilant)
-    // Union of `relative` where they share an offset (thus making two equivilant)
-    // Other unions that _un_ alias two ids (union of relative with diff offsets)
-    // Other unions that seemingly do nothing? (union of between with no overlap)
-    println(input.groupMapReduce(_._1)(_ => 1)(_ + _).filter(_._2 > 1))
-    val mutPoints = mutable.Map.empty[String, Vec2[Int]]
-    val pointAliases = mutable.Map.empty[String, Set[String]]
-    val constraints = mutable.Map.empty[String, Set[EntryValue]]
-    val evilInput = input.to(mutable.ListBuffer)
-    evilInput.foreach:
-      case (name, EntryValue.Pinned(to)) => mutPoints(name) = to
-      case _                             => ()
-    evilInput.filterInPlace(it => !mutPoints.contains(it._1))
-    var found = true
-    // this is the simple stuff (?)
-    while found do
-      found = false
-      evilInput.foreach:
-        case (name, EntryValue.Relative(from, by))
-            if mutPoints.contains(name) && !mutPoints.contains(from) =>
-          found = true
-          mutPoints(from) = mutPoints(name) - by
-        case (name, EntryValue.Relative(from, by))
-            if mutPoints.contains(from) && !mutPoints.contains(name) =>
-          found = true
-          mutPoints(name) = mutPoints(from) + by
-        // if exactly two are present...
-        case (name, EntryValue.Between(from, to))
-            if List(
-              mutPoints.contains(name),
-              mutPoints.contains(from),
-              mutPoints.contains(to)
-            ).count(identity) == 2 =>
-          found = true
-          (mutPoints.get(name), mutPoints.get(from), mutPoints.get(to)) match
-            case (None, Some(f), Some(t)) =>
-              mutPoints(name) = f + (t - f).map(_ / 2)
-            case (Some(n), Some(f), None) => mutPoints(to) = n + (f - n) * 2
-            case (Some(n), None, Some(t)) => mutPoints(from) = n + (t - n) * 2
-            case _                        => ()
-        case _ => ()
-      // evilInput.filterInPlace(it => !mutPoints.contains(it._1))
+  //
+  type Row = Map[String, Double]
+  type Matrix = Map[String, Row]
 
-    val updatedMap =
-      input.toMap.concat(mutPoints.map((x, y) => (x, EntryValue.Pinned(y))))
-    println(mutPoints)
-    val tree = EntryExpr.build(updatedMap, "X")
-    println(tree.simplify())
-    println(evilInput)
-    ???
+  inline val _X = "#X"
+  inline val _Y = "#Y"
+  inline val Epsilon = 1.0e-10
+
+  // Gauss solver that I totally wrote myself (thanks merlin!)
+  extension (self: Row)
+    def eliminate(variable: String, coefficients: Row): Row =
+      val value = self.getOrElse(variable, 0.0)
+      if value.abs < Epsilon then self
+      else
+        coefficients.foldLeft(self):
+          case (equation, (a, v)) =>
+            equation.updated(a, equation.getOrElse(a, 0.0) - value * v)
+
+  extension (self: Matrix)
+    def add(constraint: Row): Matrix =
+      val row = self.foldLeft(constraint)(_.eliminate.tupled(_))
+      row.find((variable, value) =>
+        !variable.startsWith("#") && value.abs >= Epsilon
+      ).fold(self): (pivot, value) =>
+        val normalized = row.view.mapValues(_ / value).toMap
+        self.view.mapValues(_.eliminate(pivot, normalized)).toMap +
+          (pivot -> normalized)
+
+  def toMatrix(input: List[(String, EntryValue)]): Matrix =
+    val constraints =
+      input.map: (a, value) =>
+        value match
+          case EntryValue.Pinned(to) =>
+            // A = V, shrimple
+            Map(a -> 1.0, _X -> to.x.toDouble, _Y -> to.y.toDouble)
+          case EntryValue.Relative(b, by) =>
+            // A - B = V
+            Map(a -> 1.0, b -> -1.0, _X -> by.x.toDouble, _Y -> by.y.toDouble)
+          case EntryValue.Between(b, c) =>
+            // A = (B + C) / 2
+            // 2A = B + C
+            // 2A - B - C = 0
+            Map(a -> 2.0, b -> -1.0, c -> -1.0, _X -> 0.0, _Y -> 0.0)
+    constraints.foldLeft(Map.empty[String, Row])(_.add(_))
+
+  def location(input: Input, s: String): Vec2[Int] =
+    val matrix = toMatrix(input)
+    if matrix(s)
+        .exists((a, b) => a != s && !a.startsWith("#") && b.abs >= Epsilon)
+    then throw Error("Unsolvable")
+    Vec2(matrix(s)(_X).toInt, matrix(s)(_Y).toInt)
+
+  def part2(input: Input): Vec2[Int] =
+    // Solvermaxxing
+    location(input, "X")
